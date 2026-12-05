@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ORIGAMI</title>
+<style>
+:root { --bg:#07070c; --card:rgba(22,22,36,0.88); --txt:#fff; --muted:#9ca3af; --brd:rgba(255,255,255,0.14); --cyan:#06b6d4; --gold:#f59e0b; --grad:linear-gradient(135deg,#8b5cf6,#06b6d4); --grad-gold:linear-gradient(135deg,#f59e0b,#fbbf24); }
+[data-theme="light"] { --bg:#f1f4f9; --card:rgba(255,255,255,0.94); --txt:#0f172a; --muted:#475569; --brd:rgba(15,23,42,0.12); }
+* { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; -webkit-tap-highlight-color:transparent; }
+body { background:var(--bg); color:var(--txt); min-height:100vh; overflow-x:hidden; transition:0.3s; padding-bottom:88px; }
+#snow { position:fixed; inset:0; pointer-events:none; z-index:2; }
+#splash { position:fixed; inset:0; z-index:2000; background:radial-gradient(circle at 50% 35%,#1c163d,#06060c); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:20px; }
+#splash.hidden { display:none; }
+.splash-logo { font-size:clamp(3rem,11vw,4.5rem); font-weight:900; letter-spacing:8px; background:linear-gradient(90deg,#fff,#06b6d4,#8b5cf6,#f59e0b); background-size:200% auto; -webkit-background-clip:text; -webkit-text-fill-color:transparent; animation:shine 3s linear infinite; }
+.btn-start { margin-top:32px; padding:16px 50px; font-size:1.1rem; font-weight:800; color:#fff; background:var(--grad); border:none; border-radius:50px; cursor:pointer; box-shadow:0 0 28px rgba(6,182,212,0.55); }
+header { position:sticky; top:0; z-index:100; display:flex; justify-content:space-between; align-items:center; padding:13px 16px; background:var(--card); backdrop-filter:blur(18px); border-bottom:1px solid var(--brd); }
+.brand { font-size:1.5rem; font-weight:900; letter-spacing:4px; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; cursor:pointer; user-select:none; }
+.bal-pill { background:rgba(245,158,11,0.18); border:1px solid rgba(245,158,11,0.45); color:var(--gold); padding:6px 12px; border-radius:20px; font-weight:800; font-size:0.85rem; cursor:pointer; }
+.btn-icon { background:var(--card); border:1px solid var(--brd); color:var(--txt); min-width:36px; height:36px; border-radius:11px; cursor:pointer; font-weight:700; padding:0 10px; }
+main { position:relative; z-index:10; max-width:880px; margin:0 auto; padding:16px 14px; }
+.page { display:none; }
+.page.active { display:block; animation:fadeIn 0.25s ease; }
+.card { background:var(--card); backdrop-filter:blur(16px); border:1px solid var(--brd); border-radius:20px; padding:14px; }
+.click { cursor:pointer; }
+.grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.cover { width:100%; aspect-ratio:1/1; border-radius:22px; margin-bottom:10px; display:flex; align-items:center; justify-content:center; font-size:2.8rem; overflow:hidden; box-shadow:0 6px 20px rgba(0,0,0,0.35); }
+.btn { width:100%; padding:12px; border:none; border-radius:13px; background:var(--grad); color:#fff; font-weight:800; cursor:pointer; }
+.btn-gold { background:var(--grad-gold); color:#111; }
+.btn-back { background:var(--card); border:1px solid var(--brd); color:var(--txt); padding:8px 14px; border-radius:12px; margin-bottom:14px; cursor:pointer; font-weight:700; }
+.inp { width:100%; padding:12px 14px; border-radius:13px; border:1px solid var(--brd); background:rgba(0,0,0,0.25); color:var(--txt); font-size:0.95rem; outline:none; margin-top:6px; }
+[data-theme="light"] .inp { background:#fff; }
+.lbl { display:block; font-size:0.82rem; color:var(--muted); margin-top:10px; }
+.row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--brd); font-size:0.9rem; }
+.row:last-child { border-bottom:none; }
+.bank-item { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.bank-ico { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-weight:900; flex-shrink:0; }
+.badge { padding:3px 9px; border-radius:8px; font-size:0.72rem; font-weight:800; }
+.b-wait { background:rgba(245,158,11,0.2); color:#fbbf24; }
+.b-ok { background:rgba(16,185,129,0.2); color:#34d399; }
+.b-err { background:rgba(239,68,68,0.2); color:#f87171; }
+.nav { position:fixed; bottom:0; left:0; right:0; z-index:120; display:flex; justify-content:space-around; background:var(--card); backdrop-filter:blur(20px); border-top:1px solid var(--brd); padding:8px 4px 12px; }
+.nav-btn { display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--muted); font-size:0.7rem; font-weight:700; cursor:pointer; padding:5px 10px; border-radius:12px; }
+.nav-btn.active { color:var(--cyan); background:rgba(6,182,212,0.14); }
+.tabs { display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; margin-bottom:12px; }
+.tab { padding:8px 13px; border-radius:10px; background:var(--card); border:1px solid var(--brd); color:var(--muted); font-size:0.82rem; font-weight:700; white-space:nowrap; cursor:pointer; }
+.tab.active { background:var(--grad); color:#fff; }
+#toast { position:fixed; top:16px; left:50%; transform:translateX(-50%) translateY(-120px); background:var(--grad); color:#fff; padding:12px 22px; border-radius:40px; font-weight:700; font-size:0.88rem; z-index:3000; transition:0.3s; pointer-events:none; }
+#toast.show { transform:translateX(-50%) translateY(0); }
+@keyframes shine { to { background-position:200% center; } }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div id="toast"></div>
+
+<div id="splash">
+  <div style="font-size:2.4rem;margin-bottom:10px;">❄️✨🎄</div>
+  <div class="splash-logo">ORIGAMI</div>
+  <div style="color:#e2e8f0;font-size:1.3rem;margin-top:14px;">Добро пожаловать</div>
+  <button type="button" class="btn-start" onclick="startApp()">Начать</button>
+</div>
+
+<header>
+  <div class="brand" onclick="secretTap()">ORIGAMI</div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <div class="bal-pill" onclick="go('p-balance')" id="hdr-bal">0 ₽</div>
+    <button type="button" class="btn-icon" onclick="toggleTheme()" id="thm-btn">☀️</button>
+  </div>
+</header>
+
+<main>
+  <section id="p-home" class="page active">
+    <div class="card" style="margin-bottom:14px;background:linear-gradient(135deg,rgba(139,92,246,0.25),rgba(245,158,11,0.2));border-color:rgba(245,158,11,0.4);display:flex;justify-content:space-between;align-items:center;">
+      <div><div style="font-weight:800;color:var(--gold);">❄️ Зимний сезон ORIGAMI</div><div style="font-size:0.82rem;color:var(--muted);">Мгновенное пополнение игровой валюты</div></div>
+      <div style="font-size:1.8rem;">🎁</div>
+    </div>
+    <h2 style="margin-bottom:12px;font-size:1.15rem;">Выберите игру</h2>
+    <div class="grid-2" id="games-box"></div>
+  </section>
+
+  <section id="p-cat" class="page">
+    <button type="button" class="btn-back" onclick="go('p-home')">← Назад</button>
+    <h2 id="cat-title" style="margin-bottom:12px;font-size:1.2rem;">Каталог</h2>
+    <div class="grid-2" id="cat-box"></div>
+  </section>
+
+  <section id="p-chk" class="page">
+    <button type="button" class="btn-back" onclick="go('p-cat')">← Назад</button>
+    <div class="card">
+      <h3 style="margin-bottom:8px;">Оформление заказа</h3>
+      <div id="chk-info"></div>
+      <label class="lbl">Игровой ID получателя (только цифры)</label>
+      <input type="text" id="chk-id" class="inp" placeholder="Например: 5123456789" inputmode="numeric" oninput="this.value=this.value.replace(/\D/g,'')">
+      <button type="button" class="btn" style="margin-top:14px;" onclick="toPay()">Продолжить</button>
+    </div>
+  </section>
+
+  <section id="p-pay" class="page">
+    <button type="button" class="btn-back" onclick="go('p-chk')">← Назад</button>
+    <div class="card" style="margin-bottom:14px;border-color:var(--cyan);" id="pay-info"></div>
+    <h3 style="margin-bottom:10px;font-size:1rem;">Выберите способ оплаты</h3>
+    <div class="card bank-item click" onclick="payBal()">
+      <div class="bank-ico" style="background:var(--grad-gold);color:#000;">₽</div>
+      <div><div style="font-weight:800;">Купить с баланса</div><div style="font-size:0.8rem;color:var(--muted);">Доступно: <span id="pay-bal">0 ₽</span></div></div>
+    </div>
+    <div id="banks-box"></div>
+  </section>
+  <section id="p-req" class="page">
+    <button type="button" class="btn-back" onclick="go('p-pay')">← Назад</button>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div id="req-ico" class="bank-ico"></div>
+        <div><h3 id="req-name"></h3><div style="font-size:0.78rem;color:var(--muted);" id="req-ext"></div></div>
+      </div>
+      <div style="background:rgba(0,0,0,0.22);padding:12px;border-radius:14px;margin-bottom:12px;">
+        <div style="font-size:0.78rem;color:var(--muted);">Номер карты / счёта</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+          <strong id="req-card" style="font-size:1.05rem;"></strong>
+          <button type="button" class="btn-icon" style="font-size:0.8rem;" onclick="copyCard()">Копировать</button>
+        </div>
+      </div>
+      <div id="req-rows"></div>
+      <button type="button" class="btn btn-gold" style="margin-top:14px;" onclick="go('p-rec')">Я оплатил</button>
+    </div>
+  </section>
+
+  <section id="p-rec" class="page">
+    <button type="button" class="btn-back" onclick="go('p-req')">← Назад</button>
+    <div class="card" style="text-align:center;">
+      <h3 style="margin-bottom:6px;">Отправка чека</h3>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px;">Загрузите скриншот или фото квитанции об оплате</p>
+      <input type="file" id="rec-inp" accept="image/*" style="display:none;" onchange="onReceipt(event)">
+      <button type="button" class="btn" style="margin-bottom:12px;" onclick="document.getElementById('rec-inp').click()">📁 Выбрать фотографию</button>
+      <div id="rec-wrap" style="display:none;margin-bottom:14px;">
+        <img id="rec-img" style="max-width:100%;max-height:240px;border-radius:12px;margin-bottom:8px;">
+        <button type="button" class="btn-icon" style="color:#f87171;" onclick="delReceipt()">🗑 Удалить фото</button>
+      </div>
+      <button type="button" class="btn btn-gold" onclick="sendOrder()">Отправить чек</button>
+    </div>
+  </section>
+
+  <section id="p-orders" class="page">
+    <h2 style="margin-bottom:12px;font-size:1.2rem;">Мои заказы</h2>
+    <div id="orders-box"></div>
+  </section>
+
+  <section id="p-balance" class="page">
+    <div class="card" style="text-align:center;margin-bottom:16px;">
+      <div style="font-size:0.85rem;color:var(--muted);">Текущий баланс</div>
+      <div style="font-size:2.1rem;font-weight:900;color:var(--gold);margin:6px 0;" id="bal-big">0 ₽</div>
+      <button type="button" class="btn btn-gold" onclick="toggleTopup()">Пополнить баланс</button>
+      <div id="topup-box" style="display:none;margin-top:14px;text-align:left;border-top:1px solid var(--brd);padding-top:12px;">
+        <label class="lbl">Сумма пополнения (₽)</label>
+        <input type="number" id="topup-sum" class="inp" placeholder="Например: 500">
+        <label class="lbl">Выберите банк</label>
+        <select id="topup-bank" class="inp"></select>
+        <button type="button" class="btn" style="margin-top:12px;" onclick="makeTopup()">Перейти к реквизитам</button>
+      </div>
+    </div>
+    <h3 style="margin-bottom:10px;font-size:1rem;">История операций</h3>
+    <div id="tx-box"></div>
+  </section>
+
+  <section id="p-profile" class="page">
+    <div id="auth-box" class="card" style="display:none;">
+      <h3 style="margin-bottom:10px;">Вход / Регистрация</h3>
+      <label class="lbl">Имя пользователя</label>
+      <input type="text" id="auth-name" class="inp" placeholder="Введите ваш никнейм">
+      <label class="lbl">Telegram ID или @username</label>
+      <input type="text" id="auth-tg" class="inp" placeholder="@username">
+      <button type="button" class="btn" style="margin-top:12px;" onclick="login()">Войти в ORIGAMI</button>
+    </div>
+    <div id="prof-box" class="card" style="text-align:center;">
+      <div id="prof-ava" style="width:72px;height:72px;border-radius:50%;background:var(--grad);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:900;">O</div>
+      <h3 id="prof-name">Игрок</h3>
+      <div style="font-size:0.8rem;color:var(--muted);margin:4px 0 14px;" id="prof-meta">ID: #000000</div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div style="background:rgba(0,0,0,0.2);padding:10px;border-radius:12px;"><div style="font-size:0.75rem;color:var(--muted);">Баланс</div><strong id="prof-bal" style="color:var(--gold);">0 ₽</strong></div>
+        <div style="background:rgba(0,0,0,0.2);padding:10px;border-radius:12px;"><div style="font-size:0.75rem;color:var(--muted);">Заказов</div><strong id="prof-cnt">0</strong></div>
+      </div>
+      <button type="button" class="btn btn-gold" style="margin-bottom:8px;" onclick="go('p-balance')">Пополнить баланс</button>
+      <button type="button" class="btn" style="margin-bottom:8px;" onclick="go('p-orders')">Мои заказы</button>
+      <button type="button" class="btn-icon" style="width:100%;margin-bottom:8px;" onclick="toast('Поддержка ORIGAMI: @origami_support')">Поддержка</button>
+      <button type="button" class="btn-icon" style="width:100%;margin-bottom:8px;" onclick="toggleTheme()">Переключить тему</button>
+      <button type="button" class="btn-icon" style="width:100%;color:#f87171;" onclick="logout()">Выйти из аккаунта</button>
+    </div>
+  </section>
+
+  <section id="p-admin" class="page">
+    <button type="button" class="btn-back" onclick="go('p-home')">← В магазин</button>
+    <h2 style="margin-bottom:10px;font-size:1.2rem;">Админ-панель ORIGAMI</h2>
+    <div class="tabs">
+      <div class="tab active" onclick="admTab('orders',this)">Заказы</div>
+      <div class="tab" onclick="admTab('covers',this)">Обложки игр</div>
+      <div class="tab" onclick="admTab('products',this)">Товары</div>
+      <div class="tab" onclick="admTab('banks',this)">Банки</div>
+      <div class="tab" onclick="admTab('users',this)">Пользователи</div>
+      <div class="tab" onclick="admTab('stats',this)">Статистика</div>
+    </div>
+    <div id="adm-body"></div>
+  </section>
+</main>
+
+<nav class="nav">
+  <div class="nav-btn active" data-p="p-home" onclick="go('p-home')"><span>🏠</span><span>Главное меню</span></div>
+  <div class="nav-btn" data-p="p-orders" onclick="go('p-orders')"><span>📦</span><span>Мои заказы</span></div>
+  <div class="nav-btn" data-p="p-balance" onclick="go('p-balance')"><span>💎</span><span>Мой баланс</span></div>
+  <div class="nav-btn" data-p="p-profile" onclick="go('p-profile')"><span>👤</span><span>Профиль</span></div>
+</nav>
+<script>
+const TG_TOKEN = '9090228843:AAE80zf7QzlcApiO4NdaCHxFTf4uIVbmM-U';
+const TG_ADMIN = '8554470839';
+const ADMIN_PIN = '7777';
+
+const TG_HOST = ['https://api', 'telegram', 'org'].join('.');
+const KEY = 'ORIGAMI_PRO_V16';
+
+const defDB = {
+  games: [
+    { id: 'ff_cis', title: 'FREE FIRE', sub: 'Регион СНГ', emoji: '🔥', bg: 'linear-gradient(135deg,#ff512f,#dd2476)', img: '', fit: 'cover' },
+    { id: 'freefire', title: 'FREE FIRE', sub: 'Indonesia', emoji: '💎', bg: 'linear-gradient(135deg,#ec4899,#8b5cf6)', img: '', fit: 'cover' },
+    { id: 'pubg', title: 'PUBG MOBILE', sub: 'UC • СНГ / US', emoji: '🪖', bg: 'linear-gradient(135deg,#f59e0b,#b45309)', img: '', fit: 'cover' },
+    { id: 'telegram', title: 'TELEGRAM', sub: 'Звёзды Telegram', emoji: '⭐️', bg: 'linear-gradient(135deg,#06b6d4,#3b82f6)', img: '', fit: 'cover' }
+  ],
+  products: [
+    { id: 'p1', game: 'ff_cis', gName: 'Free Fire (СНГ)', name: '100 Алмазов (СНГ)', amt: '100 💎', price: 99, on: true, img: '', emoji: '🔥', fit: 'contain' },
+    { id: 'p2', game: 'ff_cis', gName: 'Free Fire (СНГ)', name: '310 Алмазов (СНГ)', amt: '310 💎', price: 290, on: true, img: '', emoji: '🔥', fit: 'contain' },
+    { id: 'p3', game: 'freefire', gName: 'Free Fire (Indonesia)', name: '100 Алмазов (ID)', amt: '100 💎', price: 95, on: true, img: '', emoji: '💎', fit: 'contain' },
+    { id: 'p4', game: 'freefire', gName: 'Free Fire (Indonesia)', name: '310 Алмазов (ID)', amt: '310 💎', price: 280, on: true, img: '', emoji: '💎', fit: 'contain' },
+    { id: 'p5', game: 'pubg', gName: 'PUBG Mobile', name: '60 UC (СНГ)', amt: '60 UC', price: 89, on: true, img: '', emoji: '💵', fit: 'contain' },
+    { id: 'p6', game: 'pubg', gName: 'PUBG Mobile', name: '325 UC (СНГ)', amt: '325 UC', price: 449, on: true, img: '', emoji: '💵', fit: 'contain' },
+    { id: 'p7', game: 'pubg', gName: 'PUBG Mobile', name: '325 UC (US)', amt: '325 UC', price: 460, on: true, img: '', emoji: '🦅', fit: 'contain' },
+    { id: 'p8', game: 'telegram', gName: 'Telegram', name: '100 Звёзд', amt: '100 ⭐️', price: 185, on: true, img: '', emoji: '⭐️', fit: 'contain' }
+  ],
+  banks: [
+    { id: 'b1', name: 'Сбербанк', logo: 'СБ', color: '#21a038', card: '2202 2063 8491 0012', rec: 'Алексей В.', ext: 'Перевод по номеру карты', on: true, ord: 1 },
+    { id: 'b2', name: 'Т-Банк', logo: 'Т', color: '#ffdd2d', txt: '#000', card: '5536 9138 4410 7721', rec: 'Алексей В.', ext: 'Моментальный перевод', on: true, ord: 2 }
+  ],
+  users: [{ id: '849201', name: 'Игрок ORIGAMI', tg: '@origami_player', bal: 0, blk: false, reg: new Date().toLocaleDateString('ru-RU') }],
+  uid: '849201',
+  orders: [],
+  txs: [],
+  cloud: { url: '', key: '', shopUrl: '' }
+};
+
+let db;
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  db = (s && Array.isArray(s.games) && s.games.length && Array.isArray(s.products) && s.products.length) ? s : defDB;
+} catch (e) { db = defDB; }
+
+let draft = null, recData = null, taps = 0, tapT = null;
+
+async function save(pushCloud = true) {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch (e) { db.orders.forEach((o, i) => { if (i > 4) o.rec = null; }); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (er) {} }
+  drawGames(); drawUI();
+  if (pushCloud && db.cloud?.url && db.cloud?.key) {
+    try {
+      const clean = { games: db.games, products: db.products, banks: db.banks, users: db.users, orders: db.orders.map(o => ({ ...o, rec: null })), txs: db.txs };
+      await fetch(`${db.cloud.url}/rest/v1/origami_store?id=eq.1`, {
+        method: 'PATCH',
+        headers: { 'apikey': db.cloud.key, 'Authorization': `Bearer ${db.cloud.key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: clean })
+      });
+    } catch (e) {}
+  }
+}
+
+async function syncFromCloud() {
+  if (!db.cloud?.url || !db.cloud?.key) return;
+  try {
+    const r = await fetch(`${db.cloud.url}/rest/v1/origami_store?id=eq.1&select=data`, {
+      headers: { 'apikey': db.cloud.key, 'Authorization': `Bearer ${db.cloud.key}` }
+    });
+    const rows = await r.json();
+    if (rows?.[0]?.data) {
+      const rem = rows[0].data;
+      if (Array.isArray(rem.games) && rem.games.length) db.games = rem.games;
+      if (Array.isArray(rem.products) && rem.products.length) db.products = rem.products;
+      if (Array.isArray(rem.banks) && rem.banks.length) db.banks = rem.banks;
+      if (Array.isArray(rem.users) && rem.users.length) db.users = rem.users;
+      if (Array.isArray(rem.txs)) db.txs = rem.txs;
+      localStorage.setItem(KEY, JSON.stringify(db));
+      drawGames(); drawUI();
+    }
+  } catch (e) {}
+}
+
+function usr() { return db.users.find(u => u.id === db.uid) || null; }
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2600); }
+function startApp() { document.getElementById('splash').classList.add('hidden'); drawGames(); drawUI(); syncFromCloud(); }
+
+function toggleTheme() {
+  const h = document.documentElement, d = h.getAttribute('data-theme') === 'dark';
+  h.setAttribute('data-theme', d ? 'light' : 'dark');
+  document.getElementById('thm-btn').textContent = d ? '🌙' : '☀️';
+}
+
+function secretTap() {
+  taps++; clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 1500);
+  if (taps >= 5) {
+    taps = 0;
+    const p = prompt('Введите PIN-код администратора:');
+    if (p === ADMIN_PIN) { go('p-admin'); admTab('orders', document.querySelector('.tab')); }
+    else if (p !== null) toast('Неверный PIN');
+  } else go('p-home');
+}
+
+function go(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(n => n.classList.toggle('active', n.dataset.p === id));
+  if (id === 'p-orders') drawOrders();
+  if (id === 'p-balance') drawBal();
+  if (id === 'p-profile') drawProf();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function drawUI() {
+  const b = usr() ? usr().bal : 0;
+  document.getElementById('hdr-bal').textContent = b + ' ₽';
+  document.getElementById('bal-big').textContent = b + ' ₽';
+  document.getElementById('prof-bal').textContent = b + ' ₽';
+}
+
+function zipImg(file) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'), max = 700;
+        let w = img.width, h = img.height;
+        if (w > max || h > max) { if (w > h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
+        c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+        res(c.toDataURL('image/jpeg', 0.75));
+      };
+      img.src = e.target.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+function drawGames() {
+  document.getElementById('games-box').innerHTML = db.games.map(g => `
+    <div class="card click" onclick="openCat('${g.id}')">
+      <div class="cover" style="background:${g.bg};">${g.img ? `<img src="${g.img}" style="width:100%;height:100%;object-fit:${g.fit||'cover'};border-radius:22px;">` : `<span>${g.emoji}</span>`}</div>
+      <div style="font-weight:800;text-align:center;">${g.title}</div>
+      <div style="font-size:0.78rem;color:var(--muted);text-align:center;">${g.sub}</div>
+    </div>`).join('');
+}
+function openCat(gid) {
+  const g = db.games.find(x => x.id === gid);
+  document.getElementById('cat-title').textContent = g ? `${g.title} (${g.sub})` : 'Каталог';
+  document.getElementById('cat-box').innerHTML = db.products.filter(p => p.game === gid && p.on).map(p => `
+    <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;text-align:center;">
+      <div>
+        <div style="width:100%;height:90px;border-radius:14px;background:rgba(255,255,255,0.05);margin-bottom:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;">
+          ${p.img ? `<img src="${p.img}" style="width:100%;height:100%;object-fit:${p.fit||'contain'};border-radius:14px;">` : `<span style="font-size:2.3rem;">${p.emoji||'💎'}</span>`}
+        </div>
+        <div style="font-weight:900;color:var(--cyan);">${p.amt}</div>
+        <div style="font-size:0.84rem;font-weight:700;margin:3px 0;">${p.name}</div>
+      </div>
+      <div>
+        <div style="font-weight:900;color:var(--gold);margin-bottom:8px;">${p.price} ₽</div>
+        <button type="button" class="btn" onclick="buy('${p.id}')">Купить</button>
+      </div>
+    </div>`).join('');
+  go('p-cat');
+}
+
+function buy(pid) {
+  const u = usr();
+  if (!u) { toast('Войдите в профиль'); go('p-profile'); return; }
+  if (u.blk) { toast('Аккаунт заблокирован'); return; }
+  const p = db.products.find(x => x.id === pid);
+  draft = { num: 'ORG-' + Math.floor(100000 + Math.random() * 900000), type: 'prod', uid: u.id, uName: u.name, uTg: u.tg, gName: p.gName, pName: p.name, price: p.price, pid: '', bank: '', st: 'Ожидает оплаты', date: new Date().toLocaleString('ru-RU'), rec: null };
+  document.getElementById('chk-info').innerHTML = `
+    <div class="row"><span>Игра</span><b>${p.gName}</b></div>
+    <div class="row"><span>Товар</span><b>${p.name}</b></div>
+    <div class="row"><span>Количество</span><b style="color:var(--cyan)">${p.amt}</b></div>
+    <div class="row"><span>Стоимость</span><b style="color:var(--gold)">${p.price} ₽</b></div>`;
+  document.getElementById('chk-id').value = '';
+  go('p-chk');
+}
+
+function toPay() {
+  const id = document.getElementById('chk-id').value.trim();
+  if (!/^\d{4,}$/.test(id)) return toast('Введите корректный числовой ID');
+  draft.pid = id;
+  document.getElementById('pay-info').innerHTML = `
+    <div class="row"><span>Номер заказа</span><b>${draft.num}</b></div>
+    <div class="row"><span>Игра</span><b>${draft.gName}</b></div>
+    <div class="row"><span>Товар</span><b>${draft.pName}</b></div>
+    <div class="row"><span>ID получателя</span><b>${draft.pid}</b></div>
+    <div class="row"><span>Сумма</span><b style="color:var(--gold)">${draft.price} ₽</b></div>`;
+  document.getElementById('pay-bal').textContent = usr().bal + ' ₽';
+  document.getElementById('banks-box').innerHTML = db.banks.filter(b => b.on).sort((a, b) => a.ord - b.ord).map(b => `
+    <div class="card bank-item click" onclick="pickBank('${b.id}')">
+      <div class="bank-ico" style="background:${b.color};color:${b.txt||'#fff'}">${b.logo}</div>
+      <div><div style="font-weight:800;">${b.name}</div><div style="font-size:0.78rem;color:var(--muted);">${b.ext||''}</div></div>
+    </div>`).join('');
+  go('p-pay');
+}
+
+function payBal() {
+  const u = usr();
+  if (u.bal < draft.price) return toast('Недостаточно средств на балансе');
+  u.bal -= draft.price; draft.bank = 'Баланс ORIGAMI'; draft.st = 'Оплачено';
+  db.orders.unshift({ ...draft });
+  db.txs.unshift({ id: 'TX-' + Date.now(), uid: u.id, title: `Заказ ${draft.num}`, amt: -draft.price, st: 'Выполнено', date: draft.date });
+  save(); tgSend(draft, 'НОВЫЙ ЗАКАЗ (ОПЛАТА С БАЛАНСА)'); toast('Оплачено с баланса!'); go('p-orders');
+}
+
+function pickBank(bid) {
+  const b = db.banks.find(x => x.id === bid) || db.banks[0];
+  if (!b || !draft) return toast('Ошибка выбора банка');
+  draft.bank = b.name;
+  const ico = document.getElementById('req-ico'); ico.style.background = b.color; ico.style.color = b.txt || '#fff'; ico.textContent = b.logo;
+  document.getElementById('req-name').textContent = b.name;
+  document.getElementById('req-ext').textContent = b.ext || '';
+  document.getElementById('req-card').textContent = b.card;
+  document.getElementById('req-rows').innerHTML = `
+    <div class="row"><span>Получатель</span><b>${b.rec}</b></div>
+    <div class="row"><span>Товар</span><b>${draft.pName}</b></div>
+    ${draft.pid ? `<div class="row"><span>Игровой ID</span><b>${draft.pid}</b></div>` : ''}
+    <div class="row"><span>Номер заказа</span><b>${draft.num}</b></div>
+    <div class="row"><span>Сумма к оплате</span><b style="color:var(--gold)">${draft.price} ₽</b></div>`;
+  delReceipt(); go('p-req');
+}
+
+function copyCard() { navigator.clipboard?.writeText(document.getElementById('req-card').textContent); toast('Скопировано'); }
+
+async function onReceipt(e) {
+  const f = e.target.files[0]; if (!f) return;
+  recData = await zipImg(f);
+  document.getElementById('rec-img').src = recData;
+  document.getElementById('rec-wrap').style.display = 'block';
+}
+
+function delReceipt() { recData = null; document.getElementById('rec-inp').value = ''; document.getElementById('rec-wrap').style.display = 'none'; }
+
+async function sendOrder() {
+  if (!recData) return toast('Прикрепите фото чека');
+  draft.rec = recData; draft.st = 'Ожидает проверки';
+  db.orders.unshift({ ...draft });
+  if (draft.type === 'topup') db.txs.unshift({ id: 'TX-' + Date.now(), num: draft.num, uid: draft.uid, title: `Пополнение (${draft.bank})`, amt: draft.price, st: 'Ожидает проверки', date: draft.date });
+  await save();
+  await tgSend(draft, draft.type === 'topup' ? 'НОВОЕ ПОПОЛНЕНИЕ БАЛАНСА' : 'НОВЫЙ ЗАКАЗ');
+  toast('Чек отправлен! Ожидает проверки');
+  go(draft.type === 'topup' ? 'p-balance' : 'p-orders');
+}
+
+async function tgSend(o, head) {
+  const baseUrl = (db.cloud?.shopUrl && db.cloud.shopUrl.startsWith('http')) ? db.cloud.shopUrl.replace(/\/$/, '') : ['https://donatov', 'net'].join('.');
+  let slug = 'free-fire';
+  if (o.gName.toLowerCase().includes('pubg')) slug = 'pubg-mobile';
+  if (o.gName.toLowerCase().includes('telegram')) slug = 'telegram-stars';
+  const payLink = `${baseUrl}/${slug}?player_id=${encodeURIComponent(o.pid || '')}&item=${encodeURIComponent(o.pName)}`;
+
+  const txt = `${head} — ORIGAMI\n\nНомер заказа: ${o.num}\nИмя пользователя: ${o.uName}\nTelegram ID: ${o.uTg}\nИгра: ${o.gName}\nНазвание товара: ${o.pName}\nИгровой ID: ${o.pid || 'Пополнение баланса'}\nБанк: ${o.bank}\nСумма: ${o.price} ₽\nДата и время: ${o.date}\nСтатус: ${o.st}`;
+
+  const kb = {
+    inline_keyboard: [
+      [
+        { text: '✅ Подтвердить', callback_data: `ok:${o.num}` },
+        { text: '❌ Отклонить', callback_data: `no:${o.num}` }
+      ],
+      ...(o.pid ? [[{ text: `⚡ Пополнить (ID: ${o.pid})`, url: payLink }]] : [])
+    ]
+  };
+
+  try {
+    if (o.rec && head.includes('НОВ')) {
+      const blob = await (await fetch(o.rec)).blob();
+      const fd = new FormData();
+      fd.append('chat_id', TG_ADMIN);
+      fd.append('caption', txt);
+      fd.append('photo', blob, 'check.jpg');
+      fd.append('reply_markup', JSON.stringify(kb));
+      await fetch(`${TG_HOST}/bot${TG_TOKEN}/sendPhoto`, { method: 'POST', body: fd });
+    } else {
+      await fetch(`${TG_HOST}/bot${TG_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: TG_ADMIN, text: txt, reply_markup: head.includes('НОВ') ? kb : undefined })
+      });
+    }
+  } catch (e) { console.error(e); }
+}
+function drawOrders() {
+  const list = db.orders.filter(o => o.uid === usr()?.id && o.type !== 'topup');
+  document.getElementById('orders-box').innerHTML = list.length ? list.map(o => `
+    <div class="card" style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><b style="color:var(--cyan);">${o.num}</b><span class="badge ${o.st==='Успешно выполнен'||o.st==='Оплачено'?'b-ok':o.st==='Отклонён'?'b-err':'b-wait'}">${o.st}</span></div>
+      <div style="font-weight:700;">${o.gName} — ${o.pName}</div>
+      <div style="font-size:0.78rem;color:var(--muted);margin:4px 0;">ID: ${o.pid} • ${o.bank}</div>
+      <div style="display:flex;justify-content:space-between;font-size:0.82rem;"><span style="color:var(--muted);">${o.date}</span><b style="color:var(--gold);">${o.price} ₽</b></div>
+    </div>`).join('') : '<div class="card" style="text-align:center;color:var(--muted);">Заказов пока нет</div>';
+}
+
+function drawBal() {
+  drawUI();
+  const list = db.txs.filter(t => t.uid === usr()?.id);
+  document.getElementById('tx-box').innerHTML = list.length ? list.map(t => `
+    <div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+      <div><div style="font-weight:700;font-size:0.88rem;">${t.title}</div><div style="font-size:0.74rem;color:var(--muted);">${t.date} • ${t.st}</div></div>
+      <b style="color:${t.amt>0?'#34d399':'#f87171'}">${t.amt>0?'+':''}${t.amt} ₽</b>
+    </div>`).join('') : '<div class="card" style="text-align:center;color:var(--muted);">Операций пока нет</div>';
+}
+
+function toggleTopup() {
+  const b = document.getElementById('topup-box'); b.style.display = b.style.display === 'none' ? 'block' : 'none';
+  document.getElementById('topup-bank').innerHTML = db.banks.filter(x => x.on).map(x => `<option value="${x.id}">${x.name}</option>`).join('');
+}
+
+function makeTopup() {
+  const sum = parseFloat(document.getElementById('topup-sum').value), bid = document.getElementById('topup-bank').value;
+  if (!sum || sum < 10) return toast('Минимум 10 ₽');
+  const u = usr();
+  draft = { num: 'TOP-' + Math.floor(100000 + Math.random() * 900000), type: 'topup', uid: u.id, uName: u.name, uTg: u.tg, gName: 'Баланс ORIGAMI', pName: `Пополнение на ${sum} ₽`, price: sum, pid: '', bank: '', st: 'Ожидает оплаты', date: new Date().toLocaleString('ru-RU'), rec: null };
+  pickBank(bid);
+}
+
+function drawProf() {
+  const u = usr();
+  document.getElementById('auth-box').style.display = u ? 'none' : 'block';
+  document.getElementById('prof-box').style.display = u ? 'block' : 'none';
+  if (!u) return;
+  document.getElementById('prof-ava').textContent = u.name[0].toUpperCase();
+  document.getElementById('prof-name').textContent = u.name;
+  document.getElementById('prof-meta').textContent = `ID: #${u.id} • Регистрация: ${u.reg}`;
+  document.getElementById('prof-cnt').textContent = db.orders.filter(o => o.uid === u.id && o.type !== 'topup').length;
+  drawUI();
+}
+
+function login() {
+  const name = document.getElementById('auth-name').value.trim(), tg = document.getElementById('auth-tg').value.trim() || '—';
+  if (!name) return toast('Введите имя');
+  let u = db.users.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (!u) { u = { id: String(Math.floor(100000 + Math.random() * 900000)), name, tg, bal: 0, blk: false, reg: new Date().toLocaleDateString('ru-RU') }; db.users.push(u); }
+  db.uid = u.id; save(); drawProf(); toast('Вход выполнен');
+}
+
+function logout() { db.uid = null; save(); drawProf(); }
+
+function admTab(t, el) {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const b = document.getElementById('adm-body');
+
+  if (t === 'orders') {
+    b.innerHTML = db.orders.map((o, i) => `
+      <div class="card" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;"><b>${o.num} • ${o.uName}</b><b style="color:var(--gold);">${o.price} ₽</b></div>
+        <div style="font-size:0.8rem;color:var(--muted);margin:4px 0;">${o.gName} — ${o.pName}<br>ID: <b>${o.pid||'Пополнение'}</b> • ${o.bank} • <b>${o.st}</b></div>
+        ${o.rec ? `<img src="${o.rec}" style="max-height:160px;display:block;border-radius:10px;margin:8px 0;">` : ''}
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button type="button" class="btn" style="padding:8px;font-size:0.8rem;" onclick="admOk(${i})">✅ Подтвердить</button>
+          <button type="button" class="btn-icon" style="color:#f87171;" onclick="admNo(${i})">❌ Отклонить</button>
+        </div>
+      </div>`).join('') || '<div class="card" style="text-align:center;">Заказов пока нет</div>';
+  }
+
+  if (t === 'covers') {
+    b.innerHTML = db.games.map((g, i) => `
+      <div class="card" style="margin-bottom:12px;">
+        <b>${g.title} (${g.sub})</b>
+        <div style="width:140px;height:140px;border-radius:20px;background:${g.bg};overflow:hidden;display:flex;align-items:center;justify-content:center;margin:8px 0;">
+          ${g.img ? `<img src="${g.img}" style="width:100%;height:100%;object-fit:${g.fit||'cover'};">` : `<span style="font-size:2.4rem;">${g.emoji}</span>`}
+        </div>
+        <input type="file" id="cf-${i}" accept="image/*" style="display:none;" onchange="setCov(${i},this)">
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <button type="button" class="btn" style="padding:8px;font-size:0.8rem;" onclick="document.getElementById('cf-${i}').click()">📷 Загрузить / Заменить</button>
+          ${g.img ? `<button type="button" class="btn-icon" style="color:#f87171;" onclick="db.games[${i}].img='';save();admTab('covers');">🗑</button>` : ''}
+        </div>
+        <select class="inp" style="padding:8px;" onchange="db.games[${i}].fit=this.value;save();admTab('covers');">
+          <option value="cover" ${g.fit==='cover'?'selected':''}>Заполнить карточку</option>
+          <option value="contain" ${g.fit==='contain'?'selected':''}>Вместить полностью</option>
+        </select>
+      </div>`).join('');
+  }
+
+  if (t === 'products') {
+    b.innerHTML = `
+      <div class="card" style="margin-bottom:12px;">
+        <h4>Новый товар</h4>
+        <select id="ap-g" class="inp"><option value="ff_cis">Free Fire (СНГ)</option><option value="freefire">Free Fire (Indonesia)</option><option value="pubg">PUBG Mobile</option><option value="telegram">Telegram</option></select>
+        <input id="ap-n" class="inp" placeholder="Название товара">
+        <input id="ap-a" class="inp" placeholder="Количество (напр. 500 💎)">
+        <input id="ap-p" type="number" class="inp" placeholder="Цена ₽">
+        <input type="file" id="ap-f" accept="image/*" class="inp">
+        <button type="button" class="btn btn-gold" style="margin-top:10px;" onclick="addProd()">Добавить товар</button>
+      </div>` + db.products.map((p, i) => `
+      <div class="card" style="margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><b>${p.name} (${p.price} ₽)</b><span style="font-size:0.75rem;">${p.on?'Вкл':'Выкл'}</span></div>
+        <input type="file" id="ep-${i}" accept="image/*" style="display:none;" onchange="setProdImg(${i},this)">
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="btn-icon" style="font-size:0.76rem;" onclick="document.getElementById('ep-${i}').click()">📷 Фото</button>
+          <button type="button" class="btn-icon" style="font-size:0.76rem;" onclick="editProd(${i})">✏️ Изменить</button>
+          <button type="button" class="btn-icon" style="font-size:0.76rem;" onclick="db.products[${i}].on=!db.products[${i}].on;save();admTab('products');">${p.on?'Выкл':'Вкл'}</button>
+          <button type="button" class="btn-icon" style="color:#f87171;" onclick="db.products.splice(${i},1);save();admTab('products');">🗑</button>
+        </div>
+      </div>`).join('');
+  }
+  if (t === 'banks') {
+    b.innerHTML = `
+      <div class="card" style="margin-bottom:12px;">
+        <h4>Добавить банк</h4>
+        <input id="ab-n" class="inp" placeholder="Название банка">
+        <input id="ab-c" class="inp" placeholder="Номер карты">
+        <input id="ab-r" class="inp" placeholder="Имя получателя">
+        <button type="button" class="btn btn-gold" style="margin-top:10px;" onclick="addBank()">Сохранить банк</button>
+      </div>` + db.banks.map((x, i) => `
+      <div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+        <div><b>${x.name}</b><br><span style="font-size:0.78rem;color:var(--muted);">${x.card} (${x.rec})</span></div>
+        <button type="button" class="btn-icon" style="color:#f87171;" onclick="db.banks.splice(${i},1);save();admTab('banks');">🗑</button>
+      </div>`).join('');
+  }
+
+  if (t === 'users') {
+    b.innerHTML = db.users.map((u, i) => `
+      <div class="card" style="margin-bottom:8px;">
+        <b>${u.name}</b> (#${u.id}) — <b style="color:var(--gold);">${u.bal} ₽</b>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <button type="button" class="btn" style="padding:6px;font-size:0.75rem;" onclick="modBal(${i},1)">+ Начислить</button>
+          <button type="button" class="btn-icon" onclick="modBal(${i},-1)">- Списать</button>
+        </div>
+      </div>`).join('');
+  }
+
+  if (t === 'stats') {
+    const po = db.orders.filter(o => o.type !== 'topup'), ok = po.filter(o => o.st === 'Успешно выполнен' || o.st === 'Оплачено');
+    const sum = ok.reduce((s, o) => s + o.price, 0);
+    b.innerHTML = `
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="card"><div style="font-size:1.3rem;font-weight:900;color:var(--gold);">${db.users.length}</div><div style="font-size:0.75rem;color:var(--muted);">Пользователей</div></div>
+        <div class="card"><div style="font-size:1.3rem;font-weight:900;color:var(--cyan);">${po.length}</div><div style="font-size:0.75rem;color:var(--muted);">Заказов</div></div>
+        <div class="card"><div style="font-size:1.3rem;font-weight:900;color:#34d399;">${ok.length}</div><div style="font-size:0.75rem;color:var(--muted);">Успешных</div></div>
+        <div class="card"><div style="font-size:1.3rem;font-weight:900;color:var(--gold);">${sum} ₽</div><div style="font-size:0.75rem;color:var(--muted);">Выручка</div></div>
+      </div>
+      <div class="card">
+        <h4 style="margin-bottom:6px;">Облако и Сайт-поставщик</h4>
+        <input id="cl-u" class="inp" value="${db.cloud?.url||''}" placeholder="Supabase Project URL">
+        <input id="cl-k" class="inp" value="${db.cloud?.key||''}" placeholder="Supabase Anon Public Key">
+        <input id="cl-s" class="inp" value="${db.cloud?.shopUrl||''}" placeholder="Ссылка на поставщика (по умолчанию Donatov.net)">
+        <button type="button" class="btn btn-gold" style="margin-top:8px;" onclick="db.cloud={url:document.getElementById('cl-u').value.trim(),key:document.getElementById('cl-k').value.trim(),shopUrl:document.getElementById('cl-s').value.trim()};save();toast('Настройки сохранены');">Сохранить настройки</button>
+      </div>`;
+  }
+}
+
+async function setCov(i, inp) { const f = inp.files[0]; if (!f) return; db.games[i].img = await zipImg(f); await save(); admTab('covers'); toast('Обложка обновлена'); }
+async function admOk(i) {
+  const o = db.orders[i]; o.st = o.type === 'topup' ? 'Оплачено' : 'Успешно выполнен';
+  if (o.type === 'topup') { const u = db.users.find(x => x.id === o.uid); if (u) u.bal += o.price; const tx = db.txs.find(t => t.num === o.num); if (tx) tx.st = 'Подтверждено'; }
+  await save(); await tgSend(o, '✅ ПЛАТЁЖ ПОДТВЕРЖДЁН'); admTab('orders'); toast('Подтверждено');
+}
+async function admNo(i) { const o = db.orders[i]; o.st = 'Отклонён'; await save(); await tgSend(o, '❌ ПЛАТЁЖ ОТКЛОНЁН'); admTab('orders'); toast('Отклонено'); }
+async function addProd() {
+  const game = document.getElementById('ap-g').value, name = document.getElementById('ap-n').value.trim(), amt = document.getElementById('ap-a').value.trim(), price = parseFloat(document.getElementById('ap-p').value), f = document.getElementById('ap-f').files[0];
+  if (!name || !price) return toast('Введите название и цену');
+  const gn = { ff_cis: 'Free Fire (СНГ)', freefire: 'Free Fire (Indonesia)', pubg: 'PUBG Mobile', telegram: 'Telegram' };
+  db.products.push({ id: 'p' + Date.now(), game, gName: gn[game], name, amt, price, on: true, img: f ? await zipImg(f) : '', emoji: '💎', fit: 'contain' });
+  await save(); admTab('products'); toast('Товар добавлен');
+}
+async function setProdImg(i, inp) { const f = inp.files[0]; if (!f) return; db.products[i].img = await zipImg(f); await save(); admTab('products'); toast('Фото обновлено'); }
+function editProd(i) { const p = db.products[i], n = prompt('Название:', p.name); if (n) p.name = n.trim(); const pr = prompt('Цена:', p.price); if (pr && !isNaN(pr)) p.price = parseFloat(pr); save(); admTab('products'); }
+function addBank() { const name = document.getElementById('ab-n').value.trim(), card = document.getElementById('ab-c').value.trim(), rec = document.getElementById('ab-r').value.trim(); if (!name || !card) return toast('Заполните поля'); db.banks.push({ id: 'b' + Date.now(), name, logo: name[0].toUpperCase(), color: '#8b5cf6', card, rec, ext: 'Перевод по карте', on: true, ord: db.banks.length + 1 }); save(); admTab('banks'); }
+function modBal(i, s) { const v = parseFloat(prompt('Сумма ₽:')); if (!v) return; db.users[i].bal = Math.max(0, db.users[i].bal + s * v); db.txs.unshift({ id: 'TX-' + Date.now(), uid: db.users[i].id, title: s > 0 ? 'Начисление админом' : 'Списание админом', amt: s * v, st: 'Выполнено', date: new Date().toLocaleString('ru-RU') }); save(); admTab('users'); }
+
+drawGames(); drawUI(); syncFromCloud();
+const cv = document.getElementById('snow'), cx = cv.getContext('2d');
+let W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+window.addEventListener('resize', () => { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; });
+const fl = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.4 + 0.8, d: Math.random() + 0.4, a: Math.random() * 6.28 }));
+(function snow() {
+  cx.clearRect(0, 0, W, H);
+  cx.fillStyle = document.documentElement.getAttribute('data-theme') === 'dark' ? 'rgba(255,255,255,0.72)' : 'rgba(139,92,246,0.35)';
+  cx.beginPath(); fl.forEach(f => { cx.moveTo(f.x, f.y); cx.arc(f.x, f.y, f.r, 0, Math.PI * 2); }); cx.fill();
+  fl.forEach(f => { f.y += f.d; f.a += 0.015; f.x += Math.sin(f.a) * 0.5; if (f.y > H) { f.y = -5; f.x = Math.random() * W; } });
+  requestAnimationFrame(snow);
+})();
+</script>
+</body>
+</html>
+
+
+
